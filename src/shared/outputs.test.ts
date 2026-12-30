@@ -68,6 +68,7 @@ function makeComparison(overrides: Partial<Comparison> = {}): Comparison {
       {
         id: "length-vague",
         label: "Video length",
+        category: "deliverable",
         status: "unclear",
         quote: "30-second promo video",
         why: "Near-clear: one obvious low-risk reading",
@@ -219,7 +220,7 @@ describe("pending starts every suggestion", () => {
     processed.items.find((i) => i.id === "music")!.decision = "accepted";
     const outputs = generateOutputs(processed);
     expect(
-      outputs.brief.find((s) => s.heading === "Agreed scope")?.lines.map((l) => l.text)
+      outputs.brief.find((s) => s.heading === "Other points")?.lines.map((l) => l.text)
     ).toContain("Use royalty-free library music (assumed, client to confirm)");
     expect(outputs.checklist.find((c) => c.id === "check:music")?.text).toBe(
       "Music licensing: Use royalty-free library music (assumed, client to confirm)"
@@ -268,7 +269,7 @@ describe("rejected defaults stay out of outputs", () => {
     expect(outputs.checklist.find((c) => c.id === "check:music")?.text).toBe(
       "Music licensing: Use royalty-free library music (assumed, client to confirm)"
     );
-    const scope = outputs.brief.find((s) => s.heading === "Agreed scope");
+    const scope = outputs.brief.find((s) => s.heading === "Other points");
     expect(scope?.lines.map((l) => l.text)).toContain(
       "Use royalty-free library music (assumed, client to confirm)"
     );

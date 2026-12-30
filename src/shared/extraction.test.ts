@@ -160,7 +160,9 @@ describe("cafe sample extraction", () => {
     const scopeText = scope?.lines.map((l) => l.text).join(" | ") ?? "";
     expect(timeline).toBeDefined();
     expect(timeline?.lines.map((l) => l.text)).toContain("live within 2 weeks");
-    expect(scopeText).toContain("We have a logo");
+    // The logo is a client-supplied asset, so it sits in its own section.
+    const assets = outputs.brief.find((s) => s.heading === "Client supplies");
+    expect(assets?.lines.map((l) => l.text)).toContain("We have a logo");
     expect(scopeText).not.toContain("live within 2 weeks");
     expect(scopeText).not.toContain("asap");
   });

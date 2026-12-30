@@ -16,7 +16,7 @@ export const understandingSchema = z.object({
       })
     )
     .min(1)
-    .max(24),
+    .max(40),
 });
 
 export type Understanding = z.infer<typeof understandingSchema>;
@@ -61,7 +61,7 @@ export const comparisonSchema = z.object({
       })
     )
     .min(1)
-    .max(32),
+    .max(48),
 });
 
 export type Comparison = z.infer<typeof comparisonSchema>;

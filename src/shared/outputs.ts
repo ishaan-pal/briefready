@@ -228,54 +228,70 @@ export interface GeneratedOutputs {
   questions: QuestionEntry[];
 }
 
+const CATEGORY_SECTIONS: { category: ItemCategory; id: string; heading: string }[] = [
+  { category: "asset", id: "sec-assets", heading: "Client supplies" },
+  { category: "budget", id: "sec-budget", heading: "Budget" },
+  { category: "responsibility", id: "sec-responsibility", heading: "Who does what" },
+  { category: "acceptance", id: "sec-acceptance", heading: "Sign-off" },
+  { category: "other", id: "sec-other", heading: "Other points" },
+];
+
 /**
  * Final outputs, in their own module-ready shape so a future "send" feature
- * can consume them without touching the UI.
+ * can consume them without touching the UI. Resolved items are grouped by
+ * category: only deliverables and features appear under Agreed scope; dates
+ * and urgency go under Timeline. Unresolved items all read "to be confirmed".
  */
 export function generateOutputs(analysis: ProcessedAnalysis): GeneratedOutputs {
-  const scope: BriefLine[] = [];
-  const timeline: BriefLine[] = [];
+  const linesByCategory = new Map<ItemCategory, BriefLine[]>();
   const open: BriefLine[] = [];
   const approach: BriefLine[] = [];
+
+  const push = (category: ItemCategory, line: BriefLine) => {
+    const list = linesByCategory.get(category) ?? [];
+    list.push(line);
+    linesByCategory.set(category, list);
+  };
 
   for (const item of analysis.items) {
     if (item.status === "unverified") continue;
 
     if (item.status === "confirmed" && item.quote) {
-      const line = { id: `scope:${item.id}`, text: item.quote.trim() };
-      if (item.category === "timeline") timeline.push(line);
-      else scope.push(line);
+      push(item.category, { id: `scope:${item.id}`, text: item.quote.trim() });
       continue;
     }
-    if (item.handling === "suggest_default" && item.suggestedDefault) {
-      if (item.decision === "accepted") {
-        const line = {
-          id: `scope:${item.id}`,
-          text: `${item.suggestedDefault} (assumed, client to confirm)`,
-        };
-        if (item.category === "timeline") timeline.push(line);
-        else scope.push(line);
-        continue;
-      }
-      const openLine = {
-        id: `open:${item.id}`,
-        text:
-          item.decision === "rejected"
-            ? `${item.label}: to be confirmed`
-            : `${item.label}: to be confirmed — suggested: ${item.suggestedDefault}`,
-      };
-      if (item.category === "timeline") timeline.push(openLine);
-      else open.push(openLine);
+    if (
+      item.handling === "suggest_default" &&
+      item.suggestedDefault &&
+      item.decision === "accepted"
+    ) {
+      push(item.category, {
+        id: `scope:${item.id}`,
+        text: `${item.suggestedDefault} (assumed, client to confirm)`,
+      });
       continue;
     }
-    const openLine = { id: `open:${item.id}`, text: `${item.label}: to be confirmed` };
-    if (item.category === "timeline") timeline.push(openLine);
-    else open.push(openLine);
+
+    const openLine =
+      item.handling === "suggest_default" &&
+      item.suggestedDefault &&
+      item.decision === "pending"
+        ? {
+            id: `open:${item.id}`,
+            text: `${item.label}: to be confirmed — suggested: ${item.suggestedDefault}`,
+          }
+        : { id: `open:${item.id}`, text: `${item.label}: to be confirmed` };
+    open.push(openLine);
 
     if (item.status === "missing" && item.why) {
       approach.push({ id: `why:${item.id}`, text: item.why });
     }
   }
+
+  const scopeLines = (linesByCategory.get("deliverable") ?? []).concat(
+    linesByCategory.get("feature") ?? []
+  );
+  const timelineLines = linesByCategory.get("timeline") ?? [];
 
   const brief: BriefSection[] = [
     {
@@ -291,23 +307,21 @@ export function generateOutputs(analysis: ProcessedAnalysis): GeneratedOutputs {
     {
       id: "sec-scope",
       heading: "Agreed scope",
-      lines: scope.length ? scope : [{ id: "scope-empty", text: "To be confirmed" }],
-    },
-    ...(timeline.length
-      ? [
-          {
-            id: "sec-timeline",
-            heading: "Timeline",
-            lines: timeline,
-          },
-        ]
-      : []),
-    {
-      id: "sec-open",
-      heading: "To be confirmed",
-      lines: open.length ? open : [{ id: "open-empty", text: "Nothing outstanding." }],
+      lines: scopeLines.length ? scopeLines : [{ id: "scope-empty", text: "To be confirmed" }],
     },
   ];
+  if (timelineLines.length) {
+    brief.push({ id: "sec-timeline", heading: "Timeline", lines: timelineLines });
+  }
+  for (const section of CATEGORY_SECTIONS) {
+    const lines = linesByCategory.get(section.category) ?? [];
+    if (lines.length) brief.push({ id: section.id, heading: section.heading, lines });
+  }
+  brief.push({
+    id: "sec-open",
+    heading: "To be confirmed",
+    lines: open.length ? open : [{ id: "open-empty", text: "Nothing outstanding." }],
+  });
   if (approach.length) {
     brief.push({ id: "sec-why", heading: "Why these points matter", lines: approach });
   }

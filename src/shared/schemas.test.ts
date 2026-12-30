@@ -14,8 +14,8 @@ describe("understandingSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects a response with more than 15 decisions", () => {
-    const decisions = Array.from({ length: 16 }, (_, i) => ({
+  it("rejects a response with more than 40 decisions", () => {
+    const decisions = Array.from({ length: 41 }, (_, i) => ({
       id: `d${i}`,
       label: `Decision ${i}`,
     }));

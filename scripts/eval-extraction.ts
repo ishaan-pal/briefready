@@ -8,6 +8,7 @@
  */
 import "dotenv/config";
 import { groqChat, buildUnderstandingMessages, buildComparisonMessages } from "../server/groq";
+import { understandingJsonSchema, comparisonJsonSchema } from "../server/jsonSchemas";
 import { understandingSchema, comparisonSchema, type Comparison } from "../src/shared/schemas";
 import { processAnalysis } from "../src/shared/outputs";
 
@@ -52,7 +53,7 @@ interface Finding {
 }
 
 function evaluate(sample: Sample, comparison: Comparison): Finding[] {
-  const processed = processAnalysis(comparison.goal ? sample.text : sample.text, comparison);
+  const processed = processAnalysis(sample.text, comparison);
   const findings: Finding[] = [];
 
   const haystack = processed.items
@@ -98,8 +99,8 @@ async function main(): Promise<void> {
   for (const sample of SAMPLES) {
     process.stdout.write(`\n=== ${sample.name} ===\n`);
     try {
-      const understanding = await call(apiKey, model, buildUnderstandingMessages(sample.text), understandingSchema, "understand");
-      const comparison = await call(apiKey, model, buildComparisonMessages(sample.text, understanding), comparisonSchema, "compare");
+      const understanding = await call(apiKey, model, buildUnderstandingMessages(sample.text), understandingSchema, understandingJsonSchema, "understand");
+      const comparison = await call(apiKey, model, buildComparisonMessages(sample.text, understanding), comparisonSchema, comparisonJsonSchema, "compare");
 
       for (const item of comparison.items) {
         console.log(`  [${item.category}] ${item.label} (${item.status}) — "${item.quote ?? "-"}"`);
@@ -129,9 +130,10 @@ async function call<T>(
   model: string,
   messages: { role: string; content: string }[],
   schema: { safeParse: (d: unknown) => { success: boolean; data?: T; error?: unknown } },
+  jsonSchema: unknown,
   label: string
 ): Promise<T> {
-  const raw = await groqChat(apiKey, model, messages, {});
+  const raw = await groqChat(apiKey, model, messages, jsonSchema);
   const parsed = schema.safeParse(raw);
   if (!parsed.success) throw new Error(`${label}: model output failed validation`);
   return parsed.data as T;
