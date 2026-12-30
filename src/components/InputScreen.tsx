@@ -48,7 +48,7 @@ export default function InputScreen({
       <h2 className="font-serif text-3xl text-navy sm:text-4xl">
         Paste the client's request
       </h2>
-      <p className="mt-3 max-w-xl leading-relaxed text-navy-muted">
+      <p className="mt-3 max-w-xl leading-relaxed text-muted">
         However it arrived — an email, a message, a voice-note transcript — paste it here and
         BriefReady will turn it into a brief you can agree on.
       </p>
@@ -63,13 +63,13 @@ export default function InputScreen({
           onChange={(e) => setRequestText(e.target.value.slice(0, maxChars))}
           rows={10}
           placeholder="Paste the request here…"
-          className="mt-2 w-full resize-y rounded-md border border-cream-line bg-cream-card px-4 py-3 text-base leading-relaxed text-navy shadow-sm placeholder:text-navy-faint focus-ring"
+          className="mt-2 w-full resize-y rounded-md border border-line bg-card px-4 py-3 text-base leading-relaxed text-navy shadow-sm placeholder:text-muted focus-ring"
         />
-        <div className="mt-2 flex items-center justify-between text-xs text-navy-faint">
+        <div className="mt-2 flex items-center justify-between text-xs text-muted">
           <span>
             {trimmed.length} / {maxChars} characters
           </span>
-          {tooShort && <span className="text-status-unclear">At least {minChars} characters needed.</span>}
+          {tooShort && <span className="text-warning">At least {minChars} characters needed.</span>}
         </div>
 
         <button
@@ -84,11 +84,11 @@ export default function InputScreen({
       {error && (
         <div
           role="alert"
-          className="mt-6 rounded-md border border-status-unclear/40 bg-status-unclear/10 px-4 py-3 text-sm text-navy"
+          className="mt-6 rounded-md border border-status-border-unclear bg-status-unclear px-4 py-3 text-sm text-navy"
         >
           <p className="font-medium">{error.message}</p>
           {error.retryInSeconds !== null && (
-            <p className="mt-1 text-navy-muted">Try again in about {error.retryInSeconds} seconds.</p>
+            <p className="mt-1 text-muted">Try again in about {error.retryInSeconds} seconds.</p>
           )}
         </div>
       )}
@@ -103,10 +103,10 @@ export default function InputScreen({
               <button
                 type="button"
                 onClick={() => setRequestText(sample.text)}
-                className="h-full w-full rounded-md border border-cream-line bg-cream-card px-4 py-3 text-left text-sm text-navy shadow-sm transition-colors hover:border-teal hover:bg-teal-wash focus-ring"
+                className="h-full w-full rounded-md border border-line bg-card px-4 py-3 text-left text-sm text-navy shadow-sm transition-colors hover:border-teal hover:bg-teal-wash focus-ring"
               >
                 <span className="block font-medium">{sample.title}</span>
-                <span className="mt-1 block text-xs text-navy-faint">
+                <span className="mt-1 block text-xs text-muted">
                   {sample.text.length} characters
                 </span>
               </button>
@@ -115,7 +115,7 @@ export default function InputScreen({
         </ul>
       </section>
 
-      <p className="mt-8 rounded-md border border-cream-line bg-cream-card px-4 py-3 text-xs leading-relaxed text-navy-muted">
+      <p className="mt-8 rounded-md border border-line bg-card px-4 py-3 text-xs leading-relaxed text-muted">
         Your text is sent to an external AI and is not saved. Do not paste passwords or private
         records.
       </p>

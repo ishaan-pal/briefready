@@ -7,7 +7,7 @@
     @apply scroll-smooth;
   }
   body {
-    @apply bg-[#FAF8F3] text-[#14213D] font-sans antialiased;
+    @apply bg-page text-body font-sans antialiased;
   }
   h1,
   h2,
@@ -19,7 +19,7 @@
 
 @layer utilities {
   .focus-ring {
-    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F3];
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-page;
   }
 }
 

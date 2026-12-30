@@ -10,17 +10,31 @@ interface Props {
 }
 
 const STATUS_LABEL: Record<DecisionItem["status"], string> = {
-  confirmed: "Confirmed — said by the client",
-  unclear: "Unclear — stated but vague",
-  missing: "Missing — not stated",
+  confirmed: "Confirmed",
+  unclear: "Unclear",
+  missing: "Missing",
   unverified: "Could not verify",
 };
 
-const STATUS_COLOR: Record<DecisionItem["status"], string> = {
+const STATUS_FILL: Record<DecisionItem["status"], string> = {
   confirmed: "bg-status-confirmed",
   unclear: "bg-status-unclear",
   missing: "bg-status-missing",
-  unverified: "bg-status-unverifiable",
+  unverified: "bg-page",
+};
+
+const STATUS_BORDER: Record<DecisionItem["status"], string> = {
+  confirmed: "border-status-border-confirmed",
+  unclear: "border-status-border-unclear",
+  missing: "border-status-border-missing",
+  unverified: "border-line",
+};
+
+const STATUS_TEXT: Record<DecisionItem["status"], string> = {
+  confirmed: "text-navy",
+  unclear: "text-warning",
+  missing: "text-navy",
+  unverified: "text-muted",
 };
 
 export default function ReviewScreen({
@@ -42,7 +56,7 @@ export default function ReviewScreen({
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h2 className="font-serif text-3xl text-navy sm:text-4xl">Review the analysis</h2>
-          <p className="mt-2 max-w-xl leading-relaxed text-navy-muted">
+          <p className="mt-2 max-w-xl leading-relaxed text-muted">
             Only what the client actually said counts as agreed. Anything vague, missing or
             unverified is marked for a conversation, never treated as a decision.
           </p>
@@ -50,7 +64,7 @@ export default function ReviewScreen({
         <button
           type="button"
           onClick={onEditRequest}
-          className="rounded-md border border-cream-line bg-cream-card px-4 py-2 text-sm text-navy shadow-sm transition-colors hover:border-teal focus-ring"
+          className="rounded-md border border-line bg-card px-4 py-2 text-sm text-navy shadow-sm transition-colors hover:border-teal focus-ring"
         >
           Edit request
         </button>
@@ -59,10 +73,10 @@ export default function ReviewScreen({
       {analysis.needsExpertReview && (
         <div
           role="alert"
-          className="mt-6 rounded-md border border-status-unclear/50 bg-status-unclear/10 px-4 py-3"
+          className="mt-6 rounded-md border border-status-border-unclear bg-status-unclear px-4 py-3"
         >
-          <p className="font-serif text-base font-semibold text-navy">Needs expert review</p>
-          <p className="mt-1 text-sm leading-relaxed text-navy-muted">
+          <p className="font-serif text-base font-semibold text-warning">Needs expert review</p>
+          <p className="mt-1 text-sm leading-relaxed text-body">
             {analysis.expertReviewNote ??
               "This work touches regulated or safety-critical ground; a qualified professional should review it."}
           </p>
@@ -74,7 +88,7 @@ export default function ReviewScreen({
           <h3 id="original-heading" className="font-serif text-lg text-navy">
             Original request
           </h3>
-          <p className="mt-3 whitespace-pre-wrap rounded-md border border-cream-line bg-cream-card p-4 text-sm leading-relaxed text-navy">
+          <p className="mt-3 whitespace-pre-wrap rounded-md border border-line bg-card p-4 text-sm leading-relaxed text-navy">
             <HighlightedRequest text={requestText} selectedId={selectedId} items={analysis.items} />
           </p>
         </section>
@@ -138,14 +152,16 @@ function HighlightedRequest({
   ranges.forEach((r, idx) => {
     if (r.start < cursor) return;
     if (r.start > cursor) parts.push(<span key={`t${idx}`}>{text.slice(cursor, r.start)}</span>);
+    const item = items.find((i) => i.id === r.id);
+    const status = item?.status ?? "unverified";
     parts.push(
       <mark
         key={`m${idx}`}
         data-quote-for={r.id}
         className={
           r.selected
-            ? "rounded-sm bg-teal-soft px-0.5 font-medium text-navy ring-2 ring-teal ring-offset-1"
-            : "rounded-sm bg-teal-wash px-0.5 text-navy"
+            ? `rounded-sm border px-0.5 font-medium text-navy ring-2 ring-navy ${STATUS_FILL[status]} ${STATUS_BORDER[status]}`
+            : `rounded-sm border px-0.5 text-navy ${STATUS_FILL[status]} ${STATUS_BORDER[status]}`
         }
       >
         {text.slice(r.start, r.end)}
@@ -173,8 +189,8 @@ function DecisionCard({
 
   return (
     <li
-      className={`rounded-md border bg-cream-card p-4 shadow-sm transition-shadow ${
-        selected ? "border-teal shadow" : "border-cream-line"
+      className={`rounded-md border p-4 shadow-sm transition-shadow ${STATUS_FILL[item.status]} ${
+        selected ? `${STATUS_BORDER[item.status]} ring-2 ring-navy` : STATUS_BORDER[item.status]
       }`}
     >
       <button
@@ -183,26 +199,20 @@ function DecisionCard({
         aria-pressed={selected}
         className="w-full text-left focus-ring rounded-sm"
       >
-        <span className="flex items-start gap-3">
-          <span
-            aria-hidden="true"
-            className={`mt-1.5 h-2.5 w-2.5 flex-shrink-0 rounded-full ${STATUS_COLOR[item.status]}`}
-          />
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-medium text-navy">{item.label}</span>
-              <span className="text-xs font-medium uppercase tracking-wide text-navy-faint">
-                {STATUS_LABEL[item.status]}
-              </span>
+        <span className="block">
+          <span className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="font-medium text-navy">{item.label}</span>
+            <span className={`text-xs font-medium uppercase tracking-wide ${STATUS_TEXT[item.status]}`}>
+              {STATUS_LABEL[item.status]}
             </span>
-            <span className="mt-1 block text-sm leading-relaxed text-navy-muted">{item.why}</span>
           </span>
+          <span className="mt-1 block text-sm leading-relaxed text-body">{item.why}</span>
         </span>
       </button>
 
-      <div className="mt-2 pl-6">
+      <div className="mt-2">
         {item.status === "unverified" && (
-          <p className="rounded border border-status-unverifiable/40 bg-status-unverifiable/10 px-2 py-1 text-xs leading-relaxed text-navy-muted">
+          <p className="rounded border border-line bg-page px-2 py-1 text-xs leading-relaxed text-body">
             The suggested wording was not found in the request, so this point is not counted as
             agreed. It is excluded from the brief and checklist.
           </p>
@@ -215,7 +225,7 @@ function DecisionCard({
         )}
 
         {item.handling === "ask" && item.question && item.status !== "unverified" && (
-          <p className="mt-2 text-sm text-navy">
+          <p className="mt-2 text-sm text-warning">
             <span className="font-medium">Follow-up:</span> {item.question}
           </p>
         )}
@@ -228,8 +238,13 @@ function DecisionCard({
                 <span className="font-medium">Suggested default:</span> {item.suggestedDefault}
               </p>
               {item.decision === "rejected" ? (
-                <p className="mt-2 text-xs text-navy-faint">
-                  Rejected — this default will not appear in the brief, checklist or questions.
+                <p className="mt-2 text-xs text-muted">
+                  Rejected — the suggested value will not appear in the brief, checklist or
+                  questions. This decision stays "To be confirmed".
+                </p>
+              ) : item.decision === "pending" ? (
+                <p className="mt-2 text-xs text-warning">
+                  Suggested, not yet agreed. Accept to use this value, or reject to leave it open.
                 </p>
               ) : (
                 <DefaultAcceptReject
@@ -265,7 +280,7 @@ function DefaultAcceptReject({
         className={`rounded px-3 py-1.5 text-xs font-medium transition-colors focus-ring ${
           accepted
             ? "bg-teal text-white"
-            : "border border-cream-line bg-cream text-navy hover:border-teal"
+            : "border border-line bg-card text-navy hover:border-teal"
         }`}
       >
         Accept
@@ -277,7 +292,7 @@ function DefaultAcceptReject({
         className={`rounded px-3 py-1.5 text-xs font-medium transition-colors focus-ring ${
           item.decision === "rejected"
             ? "bg-navy text-white"
-            : "border border-cream-line bg-cream text-navy hover:border-navy"
+            : "border border-line bg-card text-navy hover:border-navy"
         }`}
       >
         Reject

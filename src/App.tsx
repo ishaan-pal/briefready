@@ -53,17 +53,17 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-cream-line bg-cream-card">
+      <header className="border-b border-line bg-card">
         <div className="mx-auto flex max-w-6xl items-baseline justify-between px-4 py-5 sm:px-6">
           <div>
             <h1 className="font-serif text-2xl font-semibold tracking-tight text-navy sm:text-3xl">
               BriefReady
             </h1>
-            <p className="mt-1 font-serif text-sm italic text-navy-muted sm:text-base">
+            <p className="mt-1 font-serif text-sm italic text-muted sm:text-base">
               Clearer projects. Better conversations.
             </p>
           </div>
-          <p className="hidden max-w-xs text-right text-xs leading-relaxed text-navy-faint sm:block">
+          <p className="hidden max-w-xs text-right text-xs leading-relaxed text-muted sm:block">
             Turn an informal client request into a reviewed brief, checklist and follow-up
             questions.
           </p>
@@ -97,7 +97,7 @@ export default function App() {
         <QuoteCheckDemo />
       </main>
 
-      <footer className="border-t border-cream-line py-6 text-center text-xs text-navy-faint">
+      <footer className="border-t border-line py-6 text-center text-xs text-muted">
         Your text is sent to an external AI and is not saved. Do not paste passwords or private
         records.
       </footer>

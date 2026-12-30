@@ -9,6 +9,7 @@
 import "dotenv/config";
 import express from "express";
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import {
@@ -276,8 +277,12 @@ function buildComparisonMessages(text: string, understanding: Understanding) {
   const system = [
     "You are a careful project analyst for freelancers.",
     "For each decision below, classify it against the client request:",
-    'status "confirmed": clearly stated by the client. You MUST provide an exact quote copied word-for-word from the request.',
-    'status "unclear": stated but too vague to agree on (e.g. "modern", "premium", "ASAP"). You MUST provide an exact quote.',
+    "Each decision appears exactly once: merge overlapping decisions into one (e.g. two decisions about visual style become one). Do not invent quotes and do not combine quotes from different places into one.",
+    'status "confirmed": clearly stated by the client in specific, measurable terms. You MUST provide an exact quote copied word-for-word from the request.',
+    'status "unclear": stated but too vague, subjective or imprecise to agree on. Subjective or imprecise wording is ALWAYS "unclear", never "confirmed", even when the client wrote it explicitly. Examples: "bright and fresh", "premium", "modern", "around 30 seconds", "simple", "asap". You MUST provide an exact quote.',
+    'An "unclear" item MUST have BOTH an exact quote AND a follow-up question (handling "ask").',
+    'If one phrase contains both a firm fact and a vague word, split them into separate decisions: the firm fact can be "confirmed" with its own quote, the vague word is "unclear" with its own quote. Example: "a 30-second video with a premium feel" becomes one confirmed item for the 30-second duration and one unclear item for "premium feel".',
+    'Near-clear values: when an "unclear" item has ONE obvious, low-risk reading (e.g. "Around 30 seconds" means 30 seconds), set handling "suggest_default", put that value in suggestedDefault, and include a short confirmation question. NEVER do this for subjective words ("premium", "fresh", "modern") or for money, deadlines, legal or safety matters — those always use handling "ask". Subjective wording never gets a suggested default. When in doubt, use "ask". Decide from the meaning in context; do not use keyword lists or special cases.',
     'status "missing": not stated but matters. quote must be null.',
     'handling: "none" (no action needed), "ask" (needs a follow-up question), "suggest_default" (small, low-risk choice only), "leave_out" (irrelevant; never present it as a problem).',
     'For "ask" items write the question in plain language. At most 7 questions in total, ranked by impact and dependencies, no repeats.',
@@ -442,9 +447,10 @@ async function callWithRetry<T>(
   throw new SchemaError(`${label}: failed after retry`);
 }
 
-// In production Express also serves the built frontend from dist/.
-if (process.env.NODE_ENV === "production") {
-  const distDir = path.join(__dirname, "..", "dist");
+// Serve the built frontend whenever dist/ exists, so any port the preview
+// opens shows the app (production mode or not).
+const distDir = path.join(__dirname, "..", "dist");
+if (existsSync(distDir)) {
   app.use(express.static(distDir));
   app.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -457,6 +463,10 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`BriefReady server listening on port ${PORT}`);
-});
+if (process.env.NODE_ENV !== "test") {
+  app.listen(PORT, () => {
+    console.log(`BriefReady server listening on port ${PORT}`);
+  });
+}
+
+export { app };

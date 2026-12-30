@@ -15,21 +15,21 @@ BriefReady turns a client's informal project request into a reviewed brief, a ch
 ## Setup
 
 1. `npm install`
-2. Supabase secrets used by the server function:
+2. Server environment (`.env`, see `.env.example`):
    - `GROQ_API_KEY` — GroqCloud API key (server-side only, never in client code or logs)
    - `GROQ_MODEL` — optional, defaults to `openai/gpt-oss-120b`
-3. Run the dev server (`npm run dev`) or build (`npm run build`).
+3. Run the dev server (`npm run dev` — starts the Express API on port 3000 and the Vite dev server together) or build (`npm run build`) and start with `npm start`.
 4. Tests: `npm test` · Type check: `npm run typecheck`
 
-The server function (`analyze`) is deployed with `mcp__supabase__deploy_edge_functions` and needs no database — no tables, no auth, no stored data.
+The Express server (`server/index.ts`) needs no database — no tables, no auth, no stored data. In production it also serves the built `dist/` folder.
 
 ## Architecture
 
 - `src/shared/schemas.ts` — Zod schemas for the two AI calls and the server response. Every AI response is validated; invalid shapes are retried once, then reported as an error (never filled in with invented data).
 - `src/shared/quoteCheck.ts` — pure, dependency-free quote verification. Returns start/end positions in the **original** text for highlighting.
 - `src/shared/outputs.ts` — pure post-processing: splits verified/unverified items, builds the brief/checklist/questions, caps questions at 7, and keeps rejected defaults out of all outputs.
-- `supabase/functions/analyze/` — the only server function. Two Groq chat completions (`response_format: json_schema`, `strict: true`, low reasoning effort, no streaming), input validation, retry-once, and best-effort per-IP rate limiting.
-- `src/` — React frontend (single page, three screens plus the quote-check demo). Talks only to the `analyze` function.
+- `server/index.ts` — the only server. An Express `POST /api/analyze` route: two Groq chat completions (`response_format: json_schema`, `strict: true`, low reasoning effort, no streaming), input validation, retry-once, request-body size cap, and best-effort per-IP rate limiting.
+- `src/` — React frontend (single page, three screens plus the quote-check demo). Talks only to `/api/analyze`.
 
 ## Privacy
 

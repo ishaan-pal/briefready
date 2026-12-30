@@ -72,7 +72,7 @@ export const processedItemSchema = z.object({
   question: z.string().nullable(),
   suggestedDefault: z.string().nullable(),
   priority: z.number().int(),
-  decision: z.enum(["accepted", "rejected"]),
+  decision: z.enum(["pending", "accepted", "rejected"]),
 });
 
 /** Full server response, after quote verification and post-processing. */

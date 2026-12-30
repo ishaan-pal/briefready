@@ -41,17 +41,17 @@ export default function QuoteCheckDemo() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="demo-body"
-        className="w-full rounded-md border border-cream-line bg-cream-card px-4 py-3 text-left shadow-sm transition-colors hover:border-teal focus-ring"
+        className="w-full rounded-md border border-line bg-card px-4 py-3 text-left shadow-sm transition-colors hover:border-teal focus-ring"
       >
         <span className="font-serif text-lg text-navy">Test the quote check</span>
-        <span className="ml-2 text-sm text-navy-faint">
+        <span className="ml-2 text-sm text-muted">
           {open ? "Hide demo" : "Show how BriefReady blocks invented quotes"}
         </span>
       </button>
 
       {open && (
-        <div id="demo-body" className="mt-3 rounded-md border border-cream-line bg-cream-card p-4 shadow-sm">
-          <p className="text-sm leading-relaxed text-navy-muted">
+        <div id="demo-body" className="mt-3 rounded-md border border-line bg-card p-4 shadow-sm">
+          <p className="text-sm leading-relaxed text-muted">
             Below, the same verification code used by BriefReady checks two quotes against the
             demo request: “{DEMO_REQUEST}”
           </p>
@@ -64,15 +64,15 @@ export default function QuoteCheckDemo() {
                   key={demo.label}
                   className={`rounded-md border p-3 ${
                     blocked
-                      ? "border-status-unclear/50 bg-status-unclear/10"
-                      : "border-status-confirmed/50 bg-teal-wash"
+                      ? "border-status-border-unclear bg-status-unclear"
+                      : "border-status-border-confirmed bg-status-confirmed"
                   }`}
                 >
                   <p className="text-sm font-medium text-navy">
                     {demo.label}: {blocked ? "Blocked" : "Accepted"}
                   </p>
-                  <p className="mt-1 font-serif text-sm italic text-navy-muted">“{demo.quote}”</p>
-                  <p className="mt-1 text-xs text-navy-muted">
+                  <p className="mt-1 font-serif text-sm italic text-muted">“{demo.quote}”</p>
+                  <p className="mt-1 text-xs text-muted">
                     {blocked
                       ? "Not found in the request, so this claim cannot enter the brief."
                       : `Found at character ${result.match!.start}–${result.match!.end} of the request.`}{" "}

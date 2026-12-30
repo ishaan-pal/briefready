@@ -4,28 +4,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: {
-          DEFAULT: "#14213D",
-          soft: "#1F2F55",
-          muted: "#3D4E76",
-          faint: "#5C6B94",
-        },
+        page: "#F8FAFC",
+        card: "#FEFEFF",
+        line: "#D3DCE8",
+        navy: "#14233B",
+        body: "#3F4D63",
+        muted: "#5B687D",
         teal: {
-          DEFAULT: "#0F766E",
+          DEFAULT: "#16706F",
           soft: "#14B8A6",
           wash: "#E4F3F1",
         },
-        cream: {
-          DEFAULT: "#FAF8F3",
-          card: "#FFFFFF",
-          line: "#E5E0D3",
-        },
         status: {
-          confirmed: "#0F766E",
-          unclear: "#B45309",
-          missing: "#8A4B12",
-          unverifiable: "#6B7280",
+          confirmed: "#DCF0E3",
+          unclear: "#FDE9B8",
+          missing: "#F8DCDE",
         },
+        "status-border": {
+          confirmed: "#8CC7A0",
+          unclear: "#E2B25C",
+          missing: "#DE9CA2",
+        },
+        warning: "#9A5200",
       },
       fontFamily: {
         serif: ['"Source Serif 4"', "Georgia", '"Times New Roman"', "serif"],

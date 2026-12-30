@@ -18,7 +18,8 @@ export interface DecisionItem {
   question: string | null;
   suggestedDefault: string | null;
   priority: number;
-  decision: "accepted" | "rejected";
+  /** Every suggestion starts pending; the user accepts or rejects it. */
+  decision: "pending" | "accepted" | "rejected";
 }
 
 export interface ProcessedAnalysis {
@@ -97,25 +98,42 @@ function toDecisionItem(
     question: item.question,
     suggestedDefault: item.suggestedDefault,
     priority: item.priority,
-    decision: "accepted",
+    decision: "pending",
   };
 }
 
 /**
- * Build the question list: items with handling "ask" whose quote verified
- * (or which are missing), ranked by priority, deduplicated, capped at 7.
+ * Build the question list: items with handling "ask", plus pending or accepted
+ * suggestions (their question asks the client to confirm the value), ranked by
+ * priority, deduplicated, capped at 7. Rejected suggestions keep a neutral
+ * question asking for the value — the decision never disappears.
  */
 export function buildQuestions(items: DecisionItem[]): QuestionEntry[] {
   const candidates = items
-    .filter(
-      (i) =>
-        i.handling === "ask" &&
-        i.question &&
-        i.status !== "unverified" &&
-        i.decision !== "rejected"
-    )
-    .sort((a, b) => a.priority - b.priority)
-    .map((i) => ({ id: `q:${i.id}`, text: i.question as string }));
+    .filter((i) => i.status !== "unverified")
+    .map((i) => {
+      if (i.handling === "ask" && i.question) {
+        return { id: `q:${i.id}`, priority: i.priority, text: i.question };
+      }
+      if (i.handling === "suggest_default") {
+        if (i.decision === "pending") {
+          return i.question ? { id: `q:${i.id}`, priority: i.priority, text: i.question } : null;
+        }
+        if (i.decision === "accepted" && i.suggestedDefault) {
+          return {
+            id: `q:${i.id}`,
+            priority: i.priority,
+            text: `Please confirm: ${i.suggestedDefault}`,
+          };
+        }
+        if (i.decision === "rejected") {
+          return { id: `q:${i.id}`, priority: i.priority, text: neutralQuestion(i) };
+        }
+      }
+      return null;
+    })
+    .filter((q): q is { id: string; priority: number; text: string } => q !== null)
+    .sort((a, b) => a.priority - b.priority);
 
   const seen = new Set<string>();
   const unique: QuestionEntry[] = [];
@@ -126,6 +144,11 @@ export function buildQuestions(items: DecisionItem[]): QuestionEntry[] {
     unique.push(q);
   }
   return unique.slice(0, MAX_QUESTIONS);
+}
+
+function neutralQuestion(item: DecisionItem): string {
+  if (item.question) return item.question;
+  return `What ${item.label.toLowerCase()} should we use?`;
 }
 
 function normaliseForDedupe(q: string): string {
@@ -146,21 +169,24 @@ export interface ChecklistEntry {
 export function buildChecklist(items: DecisionItem[]): ChecklistEntry[] {
   const entries: ChecklistEntry[] = [];
   for (const item of items) {
-    if (item.status === "unverified" || item.decision === "rejected") continue;
+    if (item.status === "unverified") continue;
 
     if (item.status === "confirmed" && item.quote) {
       entries.push({ id: `check:${item.id}`, text: item.quote.trim(), source: "confirmed" });
       continue;
     }
-    if (
-      item.handling === "suggest_default" &&
-      item.decision === "accepted" &&
-      item.suggestedDefault
-    ) {
+    if (item.handling === "suggest_default" && item.suggestedDefault) {
+      if (item.decision === "rejected") {
+        entries.push({ id: `check:${item.id}`, text: "To be confirmed", source: "unresolved" });
+        continue;
+      }
       entries.push({
         id: `check:${item.id}`,
-        text: item.suggestedDefault,
-        source: "accepted-default",
+        text:
+          item.decision === "accepted"
+            ? `${item.suggestedDefault} (assumed, client to confirm)`
+            : "To be confirmed",
+        source: item.decision === "accepted" ? "accepted-default" : "unresolved",
       });
       continue;
     }
@@ -202,18 +228,27 @@ export function generateOutputs(analysis: ProcessedAnalysis): GeneratedOutputs {
   const approach: BriefLine[] = [];
 
   for (const item of analysis.items) {
-    if (item.status === "unverified" || item.decision === "rejected") continue;
+    if (item.status === "unverified") continue;
 
     if (item.status === "confirmed" && item.quote) {
       scope.push({ id: `scope:${item.id}`, text: item.quote.trim() });
       continue;
     }
-    if (
-      item.handling === "suggest_default" &&
-      item.decision === "accepted" &&
-      item.suggestedDefault
-    ) {
-      scope.push({ id: `scope:${item.id}`, text: item.suggestedDefault });
+    if (item.handling === "suggest_default" && item.suggestedDefault) {
+      if (item.decision === "accepted") {
+        scope.push({
+          id: `scope:${item.id}`,
+          text: `${item.suggestedDefault} (assumed, client to confirm)`,
+        });
+        continue;
+      }
+      open.push({
+        id: `open:${item.id}`,
+        text:
+          item.decision === "rejected"
+            ? `${item.label}: to be confirmed`
+            : `${item.label}: to be confirmed — suggested: ${item.suggestedDefault}`,
+      });
       continue;
     }
     open.push({ id: `open:${item.id}`, text: `${item.label}: to be confirmed` });

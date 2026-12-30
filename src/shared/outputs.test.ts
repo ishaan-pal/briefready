@@ -51,6 +51,17 @@ function makeComparison(overrides: Partial<Comparison> = {}): Comparison {
         priority: 3,
       },
       {
+        id: "length-vague",
+        label: "Video length",
+        status: "unclear",
+        quote: "30-second promo video",
+        why: "Near-clear: one obvious low-risk reading",
+        handling: "suggest_default",
+        question: "Just to confirm: 30 seconds, right?",
+        suggestedDefault: "30 seconds",
+        priority: 6,
+      },
+      {
         id: "music",
         label: "Music licensing",
         status: "missing",
@@ -166,8 +177,54 @@ describe("question limit", () => {
   });
 });
 
+describe("pending starts every suggestion", () => {
+  it("a pending suggestion reads To be confirmed in the checklist", () => {
+    const processed = processAnalysis(REQUEST, makeComparison());
+    const music = processed.items.find((i) => i.id === "music")!;
+    expect(music.decision).toBe("pending");
+    const outputs = generateOutputs(processed);
+    expect(outputs.checklist.find((c) => c.id === "check:music")?.text).toBe("To be confirmed");
+  });
+
+  it("a pending suggestion still asks its question", () => {
+    const processed = processAnalysis(REQUEST, makeComparison());
+    const outputs = generateOutputs(processed);
+    expect(outputs.questions.map((q) => q.text)).toContain(
+      "Just to confirm: 30 seconds, right?"
+    );
+  });
+
+  it("an accepted suggestion shows the value marked assumed in brief and checklist", () => {
+    const processed = processAnalysis(REQUEST, makeComparison());
+    processed.items.find((i) => i.id === "music")!.decision = "accepted";
+    const outputs = generateOutputs(processed);
+    expect(
+      outputs.brief.find((s) => s.heading === "Agreed scope")?.lines.map((l) => l.text)
+    ).toContain("Use royalty-free library music (assumed, client to confirm)");
+    expect(outputs.checklist.find((c) => c.id === "check:music")?.text).toBe(
+      "Use royalty-free library music (assumed, client to confirm)"
+    );
+    expect(outputs.questions.map((q) => q.text)).toContain(
+      "Please confirm: Use royalty-free library music"
+    );
+  });
+
+  it("a rejected suggestion disappears from outputs but keeps the decision visible", () => {
+    const processed = processAnalysis(REQUEST, makeComparison());
+    processed.items.find((i) => i.id === "music")!.decision = "rejected";
+    const outputs = generateOutputs(processed);
+    const all = JSON.stringify(outputs);
+    expect(all).not.toContain("royalty-free library music");
+    expect(outputs.checklist.find((c) => c.id === "check:music")?.text).toBe("To be confirmed");
+    expect(outputs.brief.find((s) => s.heading === "To be confirmed")?.lines.map((l) => l.text).join(" ")).toContain(
+      "Music licensing: to be confirmed"
+    );
+    expect(outputs.questions.map((q) => q.id)).toContain("q:music");
+  });
+});
+
 describe("rejected defaults stay out of outputs", () => {
-  it("excludes a rejected suggested default from brief, checklist and questions", () => {
+  it("excludes a rejected suggested default value from brief, checklist and questions", () => {
     const processed = processAnalysis(REQUEST, makeComparison());
     const music = processed.items.find((i) => i.id === "music")!;
     music.decision = "rejected";
@@ -175,7 +232,8 @@ describe("rejected defaults stay out of outputs", () => {
 
     const all = JSON.stringify(outputs);
     expect(all).not.toContain("royalty-free library music");
-    expect(outputs.checklist.find((c) => c.id === "check:music")).toBeUndefined();
+    // The decision itself stays visible as To be confirmed, without the value.
+    expect(outputs.checklist.find((c) => c.id === "check:music")?.text).toBe("To be confirmed");
   });
 
   it("includes an accepted suggested default in the checklist and scope", () => {
@@ -184,9 +242,11 @@ describe("rejected defaults stay out of outputs", () => {
     music.decision = "accepted";
     const outputs = generateOutputs(processed);
     expect(outputs.checklist.find((c) => c.id === "check:music")?.text).toBe(
-      "Use royalty-free library music"
+      "Use royalty-free library music (assumed, client to confirm)"
     );
     const scope = outputs.brief.find((s) => s.heading === "Agreed scope");
-    expect(scope?.lines.map((l) => l.text)).toContain("Use royalty-free library music");
+    expect(scope?.lines.map((l) => l.text)).toContain(
+      "Use royalty-free library music (assumed, client to confirm)"
+    );
   });
 });

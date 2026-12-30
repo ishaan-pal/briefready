@@ -63,7 +63,7 @@ export default function OutputsTabs({ analysis, onBack }: Props) {
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h2 className="font-serif text-3xl text-navy sm:text-4xl">Outputs</h2>
-          <p className="mt-2 max-w-xl leading-relaxed text-navy-muted">
+          <p className="mt-2 max-w-xl leading-relaxed text-muted">
             Edit anything before you send it. Unresolved points read “To be confirmed” rather
             than being filled in.
           </p>
@@ -71,7 +71,7 @@ export default function OutputsTabs({ analysis, onBack }: Props) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-md border border-cream-line bg-cream-card px-4 py-2 text-sm text-navy shadow-sm transition-colors hover:border-teal focus-ring"
+          className="rounded-md border border-line bg-card px-4 py-2 text-sm text-navy shadow-sm transition-colors hover:border-teal focus-ring"
         >
           Back to review
         </button>
@@ -90,7 +90,7 @@ export default function OutputsTabs({ analysis, onBack }: Props) {
             className={`rounded-md px-4 py-2 text-sm font-medium transition-colors focus-ring ${
               tab === t.id
                 ? "bg-navy text-white"
-                : "border border-cream-line bg-cream-card text-navy hover:border-teal"
+                : "border border-line bg-card text-navy hover:border-teal"
             }`}
           >
             {t.label}
@@ -126,7 +126,7 @@ function CopyButton({ getText, label }: { getText: () => string; label: string }
     <button
       type="button"
       onClick={handleCopy}
-      className="rounded border border-cream-line bg-cream-card px-3 py-1.5 text-xs font-medium text-navy transition-colors hover:border-teal focus-ring"
+      className="rounded border border-line bg-card px-3 py-1.5 text-xs font-medium text-navy transition-colors hover:border-teal focus-ring"
     >
       {copied ? "Copied" : `Copy ${label}`}
     </button>
@@ -162,14 +162,14 @@ function BriefPanel({
         {sections.map((section) => (
           <div
             key={section.id}
-            className="rounded-md border border-cream-line bg-cream-card p-4 shadow-sm"
+            className="rounded-md border border-line bg-card p-4 shadow-sm"
           >
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="font-serif text-lg text-navy">{section.heading}</h3>
               <button
                 type="button"
                 onClick={() => onRemove(section.id)}
-                className="text-xs text-navy-faint underline hover:text-navy focus-ring"
+                className="text-xs text-muted underline hover:text-navy focus-ring"
               >
                 Remove section
               </button>
@@ -182,7 +182,7 @@ function BriefPanel({
                     type="button"
                     onClick={() => onRemove(line.id)}
                     aria-label={`Remove line: ${line.text}`}
-                    className="mt-1 text-xs text-navy-faint underline hover:text-navy focus-ring"
+                    className="mt-1 text-xs text-muted underline hover:text-navy focus-ring"
                   >
                     Remove
                   </button>
@@ -216,7 +216,7 @@ function ChecklistPanel({
         {entries.map((entry) => (
           <li
             key={entry.id}
-            className="flex items-start gap-3 rounded-md border border-cream-line bg-cream-card p-3 shadow-sm"
+            className="flex items-start gap-3 rounded-md border border-line bg-card p-3 shadow-sm"
           >
             <input
               type="checkbox"
@@ -226,7 +226,7 @@ function ChecklistPanel({
             <div className="min-w-0 flex-1">
               <EditableLine value={entry.text} onChange={(v) => onEdit(entry.id, v)} />
               {entry.source === "unresolved" && (
-                <p className="mt-1 text-xs text-status-unclear">
+                <p className="mt-1 text-xs text-warning">
                   Still open — confirm with the client.
                 </p>
               )}
@@ -235,7 +235,7 @@ function ChecklistPanel({
               type="button"
               onClick={() => onRemove(entry.id)}
               aria-label={`Remove item: ${entry.text}`}
-              className="mt-1 text-xs text-navy-faint underline hover:text-navy focus-ring"
+              className="mt-1 text-xs text-muted underline hover:text-navy focus-ring"
             >
               Remove
             </button>
@@ -263,7 +263,7 @@ function QuestionsPanel({
         <CopyButton getText={asText} label="questions" />
       </div>
       {questions.length === 0 ? (
-        <p className="mt-4 rounded-md border border-cream-line bg-cream-card p-4 text-sm text-navy-muted">
+        <p className="mt-4 rounded-md border border-line bg-card p-4 text-sm text-muted">
           No follow-up questions — everything important was either confirmed or already agreed.
         </p>
       ) : (
@@ -271,9 +271,9 @@ function QuestionsPanel({
           {questions.map((q) => (
             <li
               key={q.id}
-              className="flex items-start gap-3 rounded-md border border-cream-line bg-cream-card p-3 shadow-sm"
+              className="flex items-start gap-3 rounded-md border border-line bg-card p-3 shadow-sm"
             >
-              <span className="mt-1 text-sm font-medium text-navy-faint">
+              <span className="mt-1 text-sm font-medium text-muted">
                 {questions.indexOf(q) + 1}.
               </span>
               <div className="min-w-0 flex-1">
@@ -283,7 +283,7 @@ function QuestionsPanel({
                 type="button"
                 onClick={() => onRemove(q.id)}
                 aria-label={`Remove question: ${q.text}`}
-                className="mt-1 text-xs text-navy-faint underline hover:text-navy focus-ring"
+                className="mt-1 text-xs text-muted underline hover:text-navy focus-ring"
               >
                 Remove
               </button>
@@ -302,7 +302,7 @@ function EditableLine({ value, onChange }: { value: string; onChange: (v: string
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label="Editable line"
-      className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-sm leading-relaxed text-navy transition-colors hover:border-cream-line focus:border-teal focus:bg-cream focus:outline-none"
+      className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-sm leading-relaxed text-navy transition-colors hover:border-line focus:border-teal focus:bg-page focus:outline-none"
     />
   );
 }
