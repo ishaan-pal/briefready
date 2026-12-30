@@ -40,6 +40,7 @@ describe("comparisonSchema", () => {
   const validItem = {
     id: "length",
     label: "Video length",
+    category: "deliverable",
     status: "confirmed",
     quote: "30 seconds",
     why: "Client stated the length",

@@ -38,6 +38,7 @@ const comparison = {
     {
       id: "duration",
       label: "Video length",
+      category: "deliverable",
       status: "confirmed",
       quote: "Around 30 seconds",
       why: "Stated directly.",
@@ -49,6 +50,7 @@ const comparison = {
     {
       id: "platforms",
       label: "Platforms",
+      category: "deliverable",
       status: "unclear",
       quote: "Instagram and TikTok",
       why: "Named but scope unclear.",
@@ -60,6 +62,7 @@ const comparison = {
     {
       id: "deadline",
       label: "Delivery date",
+      category: "timeline",
       status: "missing",
       quote: null,
       why: "No date given.",
@@ -71,6 +74,7 @@ const comparison = {
     {
       id: "music",
       label: "Music licensing",
+      category: "other",
       status: "missing",
       quote: null,
       why: "Not mentioned.",
@@ -83,6 +87,7 @@ const comparison = {
     {
       id: "budget",
       label: "Budget",
+      category: "budget",
       status: "confirmed",
       quote: "The budget is five thousand dollars",
       why: "Should not verify.",

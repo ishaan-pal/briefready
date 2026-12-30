@@ -16,7 +16,7 @@ export const understandingSchema = z.object({
       })
     )
     .min(1)
-    .max(15),
+    .max(24),
 });
 
 export type Understanding = z.infer<typeof understandingSchema>;
@@ -26,6 +26,19 @@ const idField = z
   .string()
   .min(1)
   .regex(/^[a-z0-9_-]+$/, "id must be lowercase letters, digits, - or _");
+
+export const itemCategories = [
+  "deliverable",
+  "feature",
+  "timeline",
+  "budget",
+  "asset",
+  "responsibility",
+  "acceptance",
+  "other",
+] as const;
+
+export type ItemCategory = (typeof itemCategories)[number];
 
 export const comparisonSchema = z.object({
   goal: z.string().min(1),
@@ -37,6 +50,7 @@ export const comparisonSchema = z.object({
       z.object({
         id: idField,
         label: z.string().min(1),
+        category: z.enum(itemCategories),
         status: z.enum(["confirmed", "unclear", "missing"]),
         quote: z.string().nullable(),
         why: z.string().min(1),
@@ -47,7 +61,7 @@ export const comparisonSchema = z.object({
       })
     )
     .min(1)
-    .max(20),
+    .max(32),
 });
 
 export type Comparison = z.infer<typeof comparisonSchema>;
@@ -63,6 +77,7 @@ export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;
 export const processedItemSchema = z.object({
   id: z.string(),
   label: z.string(),
+  category: z.enum(itemCategories),
   status: z.enum(["confirmed", "unclear", "missing", "unverified"]),
   handling: z.enum(["none", "ask", "suggest_default", "leave_out"]),
   why: z.string(),

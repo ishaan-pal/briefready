@@ -1,4 +1,4 @@
-import type { Comparison, ComparisonItem } from "./schemas";
+import type { Comparison, ComparisonItem, ItemCategory } from "./schemas";
 import { checkQuote } from "./quoteCheck";
 
 export type ItemStatus = "confirmed" | "unclear" | "missing" | "unverified";
@@ -8,6 +8,7 @@ export type Handling = "none" | "ask" | "suggest_default" | "leave_out";
 export interface DecisionItem {
   id: string;
   label: string;
+  category: ItemCategory;
   status: ItemStatus;
   handling: Handling;
   why: string;
@@ -89,6 +90,7 @@ function toDecisionItem(
   return {
     id: item.id,
     label: item.label,
+    category: item.category,
     status,
     handling: item.handling,
     why: item.why,
@@ -162,38 +164,46 @@ export interface ChecklistEntry {
   source: "confirmed" | "accepted-default" | "unresolved";
 }
 
+/** How a checklist value reads once resolved or still open. */
+function checklistValue(item: DecisionItem): string {
+  if (item.status === "confirmed" && item.quote) {
+    return item.quote.trim();
+  }
+  if (item.handling === "suggest_default" && item.suggestedDefault) {
+    if (item.decision === "accepted") {
+      return `${item.suggestedDefault} (assumed, client to confirm)`;
+    }
+    return "To be confirmed";
+  }
+  return "To be confirmed";
+}
+
 /**
  * Checklist entries: verified confirmed items plus accepted suggested
- * defaults. Unresolved items appear as "To be confirmed".
+ * defaults. Every entry reads "Name: value" (or "Name: To be confirmed"),
+ * never a bare "To be confirmed".
  */
 export function buildChecklist(items: DecisionItem[]): ChecklistEntry[] {
   const entries: ChecklistEntry[] = [];
   for (const item of items) {
     if (item.status === "unverified") continue;
-
-    if (item.status === "confirmed" && item.quote) {
-      entries.push({ id: `check:${item.id}`, text: item.quote.trim(), source: "confirmed" });
-      continue;
-    }
-    if (item.handling === "suggest_default" && item.suggestedDefault) {
-      if (item.decision === "rejected") {
-        entries.push({ id: `check:${item.id}`, text: "To be confirmed", source: "unresolved" });
-        continue;
-      }
-      entries.push({
-        id: `check:${item.id}`,
-        text:
-          item.decision === "accepted"
-            ? `${item.suggestedDefault} (assumed, client to confirm)`
-            : "To be confirmed",
-        source: item.decision === "accepted" ? "accepted-default" : "unresolved",
-      });
-      continue;
-    }
-    entries.push({ id: `check:${item.id}`, text: "To be confirmed", source: "unresolved" });
+    entries.push({
+      id: `check:${item.id}`,
+      text: `${item.label}: ${checklistValue(item)}`,
+      source:
+        item.status === "confirmed" && item.quote
+          ? "confirmed"
+          : item.handling === "suggest_default" &&
+            item.suggestedDefault &&
+            item.decision === "accepted"
+          ? "accepted-default"
+          : "unresolved",
+    });
   }
   return entries;
 }
+
+
 
 export interface BriefLine {
   /** stable id so manual edits survive regeneration */
@@ -224,6 +234,7 @@ export interface GeneratedOutputs {
  */
 export function generateOutputs(analysis: ProcessedAnalysis): GeneratedOutputs {
   const scope: BriefLine[] = [];
+  const timeline: BriefLine[] = [];
   const open: BriefLine[] = [];
   const approach: BriefLine[] = [];
 
@@ -231,27 +242,35 @@ export function generateOutputs(analysis: ProcessedAnalysis): GeneratedOutputs {
     if (item.status === "unverified") continue;
 
     if (item.status === "confirmed" && item.quote) {
-      scope.push({ id: `scope:${item.id}`, text: item.quote.trim() });
+      const line = { id: `scope:${item.id}`, text: item.quote.trim() };
+      if (item.category === "timeline") timeline.push(line);
+      else scope.push(line);
       continue;
     }
     if (item.handling === "suggest_default" && item.suggestedDefault) {
       if (item.decision === "accepted") {
-        scope.push({
+        const line = {
           id: `scope:${item.id}`,
           text: `${item.suggestedDefault} (assumed, client to confirm)`,
-        });
+        };
+        if (item.category === "timeline") timeline.push(line);
+        else scope.push(line);
         continue;
       }
-      open.push({
+      const openLine = {
         id: `open:${item.id}`,
         text:
           item.decision === "rejected"
             ? `${item.label}: to be confirmed`
             : `${item.label}: to be confirmed — suggested: ${item.suggestedDefault}`,
-      });
+      };
+      if (item.category === "timeline") timeline.push(openLine);
+      else open.push(openLine);
       continue;
     }
-    open.push({ id: `open:${item.id}`, text: `${item.label}: to be confirmed` });
+    const openLine = { id: `open:${item.id}`, text: `${item.label}: to be confirmed` };
+    if (item.category === "timeline") timeline.push(openLine);
+    else open.push(openLine);
 
     if (item.status === "missing" && item.why) {
       approach.push({ id: `why:${item.id}`, text: item.why });
@@ -274,6 +293,15 @@ export function generateOutputs(analysis: ProcessedAnalysis): GeneratedOutputs {
       heading: "Agreed scope",
       lines: scope.length ? scope : [{ id: "scope-empty", text: "To be confirmed" }],
     },
+    ...(timeline.length
+      ? [
+          {
+            id: "sec-timeline",
+            heading: "Timeline",
+            lines: timeline,
+          },
+        ]
+      : []),
     {
       id: "sec-open",
       heading: "To be confirmed",
