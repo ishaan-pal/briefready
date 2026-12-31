@@ -1,5 +1,5 @@
 import type { Comparison, ComparisonItem, ItemCategory } from "./schemas";
-import { checkQuote } from "./quoteCheck";
+import { checkQuote } from "./quoteCheck.js";
 
 export type ItemStatus = "confirmed" | "unclear" | "missing" | "unverified";
 export type Handling = "none" | "ask" | "suggest_default" | "leave_out";
