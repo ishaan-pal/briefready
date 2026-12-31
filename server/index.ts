@@ -297,7 +297,7 @@ if (existsSync(distDir)) {
   });
 }
 
-if (process.env.NODE_ENV !== "test") {
+if (process.env.NODE_ENV !== "test" && process.env.VERCEL !== "1") {
   app.listen(PORT, () => {
     console.log(`BriefReady server listening on port ${PORT}`);
   });
