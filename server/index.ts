@@ -16,15 +16,15 @@ import {
   understandingSchema,
   comparisonSchema,
   analyzeRequestSchema,
-} from "../src/shared/schemas";
-import { processAnalysis } from "../src/shared/outputs";
+} from "../src/shared/schemas.js";
+import { processAnalysis } from "../src/shared/outputs.js";
 import {
   groqChat,
   buildUnderstandingMessages,
   buildComparisonMessages,
   GroqError,
-} from "./groq";
-import { understandingJsonSchema, comparisonJsonSchema } from "./jsonSchemas";
+} from "./groq.js";
+import { understandingJsonSchema, comparisonJsonSchema } from "./jsonSchemas.js";
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
